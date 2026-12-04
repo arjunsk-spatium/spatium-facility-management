@@ -63,6 +63,20 @@
             </a-col>
         </a-row>
 
+        <a-row :gutter="16">
+            <a-col :span="12">
+                <a-form-item label="Billing State" name="billingState"
+                    extra="Place of supply for consumption and recurring invoices">
+                    <StateSelect v-model="formState.billingState" />
+                </a-form-item>
+            </a-col>
+            <a-col :span="12">
+                <a-form-item label="Use as billing contact" name="isBillingContact">
+                    <a-switch v-model:checked="formState.isBillingContact" data-testid="billing-contact" />
+                </a-form-item>
+            </a-col>
+        </a-row>
+
         <!-- Actions -->
         <a-form-item>
             <div class="flex justify-end gap-4">
@@ -81,6 +95,8 @@ import { message } from 'ant-design-vue'
 import type { FormInstance, FormRules } from 'ant-design-vue'
 import { PlusOutlined } from '@ant-design/icons-vue'
 import type { UploadProps } from 'ant-design-vue'
+import { GSTIN_PATTERN } from '../../composables/useGstin'
+import StateSelect from '../invoices/StateSelect.vue'
 
 interface FormState {
     name: string
@@ -92,6 +108,9 @@ interface FormState {
     address: string
     phone: string
     gstin: string
+    contactId?: string
+    billingState: string | null
+    isBillingContact: boolean
 }
 
 interface Props {
@@ -118,7 +137,10 @@ const formState = ref<FormState>({
     email: '',
     address: '',
     phone: '',
-    gstin: ''
+    gstin: '',
+    contactId: undefined,
+    billingState: null,
+    isBillingContact: true
 })
 
 const rules: FormRules = {
@@ -132,7 +154,7 @@ const rules: FormRules = {
     ],
     address: [{ required: true, message: 'Please input address!' }],
     phone: [{ required: true, message: 'Please input phone number!' }],
-    gstin: [{ pattern: /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/, message: 'Please enter a valid GSTIN!' }]
+    gstin: [{ pattern: GSTIN_PATTERN, message: 'Please enter a valid GSTIN!' }]
 }
 
 const fileList = ref<UploadProps['fileList']>([])
@@ -149,7 +171,10 @@ const populateForm = () => {
             email: props.initialValues.email || '',
             address: props.initialValues.address || '',
             phone: props.initialValues.phone || '',
-            gstin: props.initialValues.gstin || ''
+            gstin: props.initialValues.gstin || '',
+            contactId: props.initialValues.contactId,
+            billingState: props.initialValues.billingState ?? null,
+            isBillingContact: props.initialValues.isBillingContact ?? true
         }
 
         // Pre-populate the upload widget with the existing logo URL
@@ -195,11 +220,14 @@ const handleSubmit = async () => {
             status: formState.value.status,
             email_domain: formState.value.email_domain || undefined,
             contacts: [{
+                ...(formState.value.contactId && { id: formState.value.contactId }),
                 contact_name: formState.value.contactName,
                 email: formState.value.email,
                 address: formState.value.address,
                 phone: formState.value.phone,
-                gstin: formState.value.gstin
+                gstin: formState.value.gstin,
+                billing_state: formState.value.billingState,
+                is_billing_contact: formState.value.isBillingContact
             }]
         }
 

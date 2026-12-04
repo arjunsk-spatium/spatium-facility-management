@@ -151,6 +151,7 @@ const loading = ref(false)
 const isImageLoading = ref(true)
 const tenantStore = useTenantStore()
 const authStore = useAuthStore()
+const route = useRoute()
 const { isDark } = useTheme()
 const { isValidEmail, sanitizeError } = useValidation()
 const config = useRuntimeConfig()
@@ -218,6 +219,18 @@ const handleEmailSubmit = async () => {
   }
 }
 
+// Same-origin paths only (open-redirect guard). Browsers treat '\\' like '/', so reject it too.
+const safeRedirect = (): string | null => {
+  const r = route.query.redirect
+  return typeof r === 'string' && /^\/(?!\/)/.test(r) && !r.includes('\\') && !r.startsWith('/login') ? r : null
+}
+
+const goHome = () => {
+  const target = safeRedirect()
+  if (target) return navigateTo(target)
+  return navigateTo(authStore.isSpoc || authStore.hasModule('spoc_dashboard') ? '/spoc' : '/dashboard')
+}
+
 const handleLogin = async () => {
   if (!form.otp) return
   loading.value = true
@@ -225,11 +238,7 @@ const handleLogin = async () => {
 
   try {
     await authStore.login(form.email, form.otp, config.public.tenantClientAppId)
-    if (authStore.isSpoc || authStore.hasModule('spoc_dashboard')) {
-      navigateTo('/spoc')
-    } else {
-      navigateTo('/dashboard')
-    }
+    goHome()
   } catch (error: any) {
     console.error('Login failed', sanitizeError(error))
     errorMsg.value = sanitizeError(error)
@@ -255,11 +264,7 @@ onMounted(async () => {
     if (authStore.modules.length === 0) {
       await authStore.fetchModules();
     }
-    if (authStore.isSpoc || authStore.hasModule('spoc_dashboard')) {
-      navigateTo('/spoc');
-    } else {
-      navigateTo('/dashboard');
-    }
+    goHome();
   }
 })
 </script>

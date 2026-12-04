@@ -1,3 +1,5 @@
+import { canOpenInvoiceRoute } from '../../composables/useInvoicePermissions'
+
 export default defineNuxtRouteMiddleware(async (to, from) => {
     // Skip if on server side or if not authenticated (auth middleware handles that)
     // We assume auth middleware runs before this or we check auth state here
@@ -15,6 +17,7 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
         '/users/operational': 'users-operational',
         '/users': 'users',
         '/meeting-rooms': 'meeting_rooms',
+        '/invoices': 'invoices',
         '/banners': 'banners',
         '/feed': 'feed-list',
         '/configure': 'configure',
@@ -26,9 +29,21 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
         '/spoc': 'spoc_dashboard'
     };
 
+    const restrictedModuleKey = Object.keys(moduleMap).find(path => to.path.startsWith(path));
+
+    // Logged out: modules are empty, so checking them would lose the original path.
+    // Redirect here rather than only skipping, because not every restricted page uses the `auth` middleware.
+    const loginRedirect = () => restrictedModuleKey
+        ? navigateTo({ path: '/login', query: { redirect: to.fullPath } })
+        : undefined;
+
+    if (!authStore.isAuthenticated) return loginRedirect();
+
     // Ensure modules are loaded
     if (authStore.modules.length === 0 && authStore.isAuthenticated) {
         await authStore.fetchModules();
+        // An expired session logs the user out while fetching
+        if (!authStore.isAuthenticated) return loginRedirect();
     }
 
     // If SPOC accesses /dashboard, redirect to /spoc
@@ -38,13 +53,12 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
         }
     }
 
-    // Find matching restricted module
-    const restrictedModuleKey = Object.keys(moduleMap).find(path => to.path.startsWith(path));
-
     if (restrictedModuleKey) {
         const requiredModule = moduleMap[restrictedModuleKey];
 
-        if (requiredModule && !authStore.hasModule(requiredModule)) {
+        const allowed = !requiredModule || (authStore.hasModule(requiredModule)
+            && (requiredModule !== 'invoices' || canOpenInvoiceRoute(to.path, authStore.permissions)));
+        if (!allowed) {
             // Redirect to spoc for SPOC users, or dashboard for regular users
             if (authStore.isSpoc || authStore.hasModule('spoc_dashboard')) {
                 return navigateTo('/spoc');

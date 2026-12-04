@@ -1414,6 +1414,25 @@
     color: #f5f5f5 !important;
 }
 
+/* The colours above are !important, so disabled fields need their own (same as antd's date picker) */
+.dark .ant-input[disabled],
+.dark .ant-input-affix-wrapper-disabled,
+.dark .ant-select-disabled .ant-select-selector {
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: rgba(255, 255, 255, 0.25) !important;
+}
+
+.dark .ant-input-affix-wrapper-disabled .ant-input[disabled] {
+    background: transparent !important;
+}
+
+/* Likewise for fields with a validation error */
+.dark .ant-input-status-error,
+.dark .ant-input-affix-wrapper-status-error,
+.dark .ant-select-status-error .ant-select-selector {
+    border-color: #dc4446 !important;
+}
+
 .dark .ant-select-dropdown {
     background: #1f1f1f !important;
 }

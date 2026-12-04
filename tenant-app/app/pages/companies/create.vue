@@ -32,8 +32,8 @@ const handleCreate = async (formData: any) => {
         await store.createCompanyAction(formData)
         message.success('Company created successfully')
         await router.push('/companies')
-    } catch (error) {
-        message.error('Failed to create company')
+    } catch (error: any) {
+        message.error(error?.data?.message || 'Failed to create company')
     }
 }
 </script>

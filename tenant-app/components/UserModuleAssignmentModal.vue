@@ -8,7 +8,7 @@
         @update:open="handleUpdateOpen">
         <template #footer>
             <a-button @click="closeModal">Cancel</a-button>
-            <a-button v-if="hasModuleChanges" type="primary" :loading="saving" @click="saveModules">
+            <a-button v-if="canSave && hasModuleChanges" type="primary" :loading="saving" @click="saveModules">
                 Save Changes
             </a-button>
         </template>
@@ -21,6 +21,7 @@
                         <span class="font-medium text-gray-900 dark:text-white">{{ mod.module }}</span>
                         <a-checkbox 
                             :checked="isModuleFullyAssigned(mod)" 
+                            :disabled="!canSave"
                             :indeterminate="isModulePartiallyAssigned(mod)"
                             @change="toggleModuleAll(mod)"
                         >
@@ -32,17 +33,18 @@
                             <div class="flex items-center gap-2 text-sm">
                                 <a-checkbox 
                                     :checked="isSubmoduleFullyAssigned(submod)"
+                                    :disabled="!canSave"
                                     :indeterminate="isSubmodulePartiallyAssigned(submod)"
                                     @change="toggleSubmoduleAll(submod, mod)"
                                 >
-                                    {{ submod.name }}
+                                    {{ submoduleLabel(submod.name) }}
                                 </a-checkbox>
                             </div>
                             <div class="ml-6 mt-1 flex flex-wrap gap-1">
                                 <span v-for="perm in submod.permissions" :key="perm.id"
                                     :class="[
                                         'text-xs px-1.5 py-0.5 rounded',
-                                        isViewDisabled(perm, submod) ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
+                                        !canSave || isViewDisabled(perm, submod) ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
                                         isPermissionAssigned(perm.id) 
                                             ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
                                             : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-500'
@@ -58,7 +60,8 @@
                                         <span class="text-xs text-gray-600 dark:text-gray-400 font-medium">{{ feat.name }}:</span>
                                         <span v-for="perm in feat.permissions" :key="perm.id"
                                             :class="[
-                                                'text-xs px-1.5 py-0.5 rounded cursor-pointer',
+                                                'text-xs px-1.5 py-0.5 rounded',
+                                                canSave ? 'cursor-pointer' : 'cursor-not-allowed opacity-60',
                                                 isFeaturePermissionAssigned(perm.id) 
                                                     ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
                                                     : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-500'
@@ -81,6 +84,9 @@
 import { ref, computed, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import { useUserService, type User, type SystemModule } from '../composables/userService'
+import { useManageAccess } from '../composables/useManageAccess'
+import { submoduleLabel } from '../composables/useModuleRegistry'
+import { useAuthStore } from '../stores/auth'
 
 const props = defineProps<{
     user: User
@@ -93,6 +99,9 @@ const emit = defineEmits<{
 }>()
 
 const { getAllSystemModules, getUserAssignedModules, assignModulesToUser } = useUserService()
+
+const authStore = useAuthStore()
+const { canManageAccess: canSave } = useManageAccess()
 
 const visible = computed({
     get: () => props.open,
@@ -213,6 +222,7 @@ const isFeaturePermissionAssigned = (permissionId: string): boolean => {
 }
 
 const toggleModuleAll = (mod: SystemModule) => {
+    if (!canSave.value) return
     const userPerms = userAssignedPermissions.value
     const userFeats = userAssignedFeatures.value
     
@@ -241,6 +251,7 @@ const toggleModuleAll = (mod: SystemModule) => {
 }
 
 const toggleSubmoduleAll = (submod: any, mod: SystemModule) => {
+    if (!canSave.value) return
     const userPerms = userAssignedPermissions.value
     const userFeats = userAssignedFeatures.value
     
@@ -290,6 +301,7 @@ const isViewDisabled = (perm: any, submod: any): boolean => {
 }
 
 const togglePermission = (permissionId: string, submod?: any) => {
+    if (!canSave.value) return
     let targetSubmod = submod
     if (!targetSubmod) {
         for (const mod of systemModules.value) {
@@ -324,6 +336,7 @@ const togglePermission = (permissionId: string, submod?: any) => {
 }
 
 const toggleFeaturePermission = (permissionId: string, submod?: any) => {
+    if (!canSave.value) return
     const userFeats = userAssignedFeatures.value
     if (userFeats.has(permissionId)) {
         userFeats.delete(permissionId)
@@ -383,8 +396,12 @@ const saveModules = async () => {
         message.success('Modules updated successfully')
         emit('saved')
         closeModal()
-    } catch (error) {
-        message.error('Failed to update modules')
+        // Own access changed: update the menu and buttons at once
+        if (props.user.id === authStore.user?.id) await authStore.fetchModules()
+    } catch (error: any) {
+        // A 403 has a generic message; the reason is in error.details
+        const details = error?.data?.error?.details
+        message.error((typeof details === 'string' && details) || error?.data?.message || 'Failed to update modules')
     } finally {
         saving.value = false
     }

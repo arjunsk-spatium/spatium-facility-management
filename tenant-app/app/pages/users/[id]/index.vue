@@ -46,7 +46,7 @@
         <!-- Modules Card -->
         <a-card title="Modules">
             <template #extra>
-                <a-button type="primary" ghost @click="openModuleModal">
+                <a-button v-if="canManageAccess" type="primary" ghost @click="openModuleModal">
                     Manage Modules
                 </a-button>
             </template>
@@ -113,6 +113,8 @@ import { useRoute } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { useUserService, type User, type SystemModule } from '../../../../composables/userService'
 import { useFacilityService, type Facility } from '../../../../composables/facilityService'
+import { useManageAccess } from '../../../../composables/useManageAccess'
+import { submoduleLabel } from '../../../../composables/useModuleRegistry'
 import UserModuleAssignmentModal from '../../../../components/UserModuleAssignmentModal.vue'
 import UserFacilityAssignmentModal from '../../../../components/UserFacilityAssignmentModal.vue'
 
@@ -124,6 +126,7 @@ definePageMeta({
 const route = useRoute()
 const { getUsers, getUserAssignedModules, getAllSystemModules, getUserFacilities } = useUserService()
 const facilityService = useFacilityService()
+const { canManageAccess } = useManageAccess()
 
 const user = ref<User | null>(null)
 const systemModules = ref<SystemModule[]>([])
@@ -139,7 +142,7 @@ const submoduleNameMap = computed(() => {
     systemModules.value.forEach(mod => {
         mod.submodules.forEach(sm => {
             sm.permissions.forEach(p => {
-                map[p.id] = `${mod.module} - ${sm.name} (${p.name})`
+                map[p.id] = `${mod.module} - ${submoduleLabel(sm.name)} (${p.name})`
             })
         })
     })
@@ -152,7 +155,7 @@ const featureNameMap = computed(() => {
         mod.submodules.forEach(sm => {
             (sm.features || []).forEach((feat: any) => {
                 feat.permissions.forEach((p: any) => {
-                    map[p.id] = `${mod.module} - ${sm.name} - ${feat.name} (${p.name})`
+                    map[p.id] = `${mod.module} - ${submoduleLabel(sm.name)} - ${feat.name} (${p.name})`
                 })
             })
         })

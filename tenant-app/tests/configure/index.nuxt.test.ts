@@ -119,4 +119,12 @@ describe('Configuration Page', () => {
         expect(wrapper.text()).not.toContain('Helpdesk')
         expect(wrapper.text()).not.toContain('Room Meta')
     })
+
+    it('should show the Invoicing tab only with the invoices module', async () => {
+        const mountWith = (modules: string[]) => mountSuspended(ConfigurePage, {
+            global: { plugins: [createTestingPinia({ createSpy: vi.fn, initialState: { auth: { modules } } })] }
+        })
+        expect((await mountWith(['configure', 'invoices'])).text()).toContain('Invoicing')
+        expect((await mountWith(['configure'])).text()).not.toContain('Invoicing')
+    })
 })

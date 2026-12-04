@@ -228,6 +228,7 @@ API calls are organized in service composables:
 - `tenant-app/composables/dashboardService.ts`
 - `tenant-app/composables/locationService.ts`
 - `tenant-app/composables/userService.ts`
+- `tenant-app/composables/invoiceService.ts` (Invoices module: show the backend `message`, branch on its `code` with `toInvoiceError()`; money is always a string)
 - `admin-console/app/composables/tenantService.ts`
 - `admin-console/app/composables/planService.ts`
 - `admin-console/app/composables/userService.ts`
@@ -373,6 +374,7 @@ The tenant app uses a module-based access control system. Available modules are 
 - `helpdesk` (with insights, tickets)
 - `facilities` (with insights, list)
 - `meeting_rooms` (with insights, list, bookings)
+- `invoices` (with invoices, rent, consumption, recurring, termsheets, tax settings; menu links need View; gate buttons with `useInvoicePermissions().can(area, action)` and pages in `canOpenInvoiceRoute()`)
 - `users`
 - `configure`
 - `frontdesk`

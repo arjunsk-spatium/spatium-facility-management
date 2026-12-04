@@ -75,7 +75,11 @@ describe('User Details Page', () => {
         expect(wrapper.text()).toContain('Admin')
     })
 
-    it('should render a Modules section', async () => {
+    it.each([
+        ['users-management:manage_access', true],
+        ['user_management:manage_access', true],
+        ['users-management:update', false]
+    ])('Modules section with %s: Manage Modules shown = %s', async (permission, shown) => {
         const wrapper = await mountSuspended(UserDetailsPage, {
             route: {
                 params: { id: 'user-1' }
@@ -84,7 +88,7 @@ describe('User Details Page', () => {
                 plugins: [createTestingPinia({
                     createSpy: vi.fn,
                     initialState: {
-                        auth: { modules: ['users'] }
+                        auth: { modules: ['users'], permissions: [permission] }
                     }
                 })]
             }
@@ -92,8 +96,9 @@ describe('User Details Page', () => {
 
         await new Promise(resolve => setTimeout(resolve, 0))
 
-        expect(wrapper.text()).toContain('Modules')
-        expect(wrapper.text()).toContain('Manage Modules')
+        expect(wrapper.text()).toContain('Visitors - All Visitors (View)')
+        expect(wrapper.text().includes('Manage Modules')).toBe(shown)
+        expect(wrapper.text()).toContain('Manage Facilities')
     })
 
     it('should render a Facilities section', async () => {

@@ -74,6 +74,8 @@
                                 }}</a-descriptions-item>
                                 <a-descriptions-item label="Phone">{{ company.contacts[0]?.phone
                                 }}</a-descriptions-item>
+                                <a-descriptions-item label="Billing State">{{ billingStateName || 'N/A'
+                                }}</a-descriptions-item>
                             </a-descriptions>
                         </a-card>
 
@@ -122,6 +124,10 @@
                                 </div>
                             </div>
                         </a-card>
+
+                        <CompanyDocumentsCard :company-id="company.id" />
+
+                        <CompanyTermsheetsCard v-if="authStore.hasPermission('invoices-termsheets:view')" :company-id="company.id" />
 
                         <!-- Employee List -->
                         <a-card :loading="employeesLoading">
@@ -487,11 +493,15 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, computed, ref, reactive } from 'vue'
+import { onMounted, computed, ref, reactive, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useNuxtApp } from '#app'
 import { useTenantService } from '../../../../composables/tenantService'
+import CompanyDocumentsCard from '../../../../components/companies/CompanyDocumentsCard.vue'
+import CompanyTermsheetsCard from '../../../../components/invoices/termsheet/CompanyTermsheetsCard.vue'
+import { useAuthStore } from '../../../../stores/auth'
 import { useCompanyStore } from '../../../../stores/company'
+import { useIndianStates } from '../../../../composables/useIndianStates'
 import { useFacilityService, type Facility, type Tower, type Floor } from '../../../../composables/facilityService'
 import {
     ArrowLeftOutlined,
@@ -510,9 +520,24 @@ import ResponsiveDataView from '../../../../components/ResponsiveDataView.vue'
 const route = useRoute()
 const { $api } = useNuxtApp()
 const store = useCompanyStore()
+const authStore = useAuthStore()
 const facilityService = useFacilityService()
 
 const company = computed(() => store.currentCompany)
+
+// The API returns the billing state's id only
+const billingStateName = ref('')
+const { loadStates } = useIndianStates()
+watch(() => company.value?.contacts?.[0]?.billing_state, async (id) => {
+    billingStateName.value = ''
+    if (!id) return
+    try {
+        const name = (await loadStates()).find(s => s.id === id)?.name
+        if (company.value?.contacts?.[0]?.billing_state === id) billingStateName.value = name || ''
+    } catch (err) {
+        console.error('Failed to load billing state:', err)
+    }
+}, { immediate: true })
 const loading = computed(() => store.loading)
 const companyFacilities = computed(() => store.currentCompanyFacilities)
 

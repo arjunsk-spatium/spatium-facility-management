@@ -64,6 +64,7 @@
                 <RoomMetaTab v-if="activeTab === 'roomMeta'" :canCreate="canCreate" :canUpdate="canUpdate" :canDelete="canDelete" />
                 <CreditSystemTab v-if="activeTab === 'creditSystem'" :canCreate="canCreate" :canUpdate="canUpdate" :canDelete="canDelete" />
                 <VisitorTab v-if="activeTab === 'visitor'" :canCreate="canCreate" :canUpdate="canUpdate" :canDelete="canDelete" />
+                <InvoicingTab v-if="activeTab === 'invoicing'" :canCreate="canCreate" :canUpdate="canUpdate" :canDelete="canDelete" />
             </a-card>
         </div>
     </div>
@@ -78,7 +79,8 @@ import {
     LeftOutlined,
     RightOutlined,
     CreditCardOutlined,
-    IdcardOutlined
+    IdcardOutlined,
+    FileTextOutlined
 } from '@ant-design/icons-vue'
 import { useAuthStore } from '../../../stores/auth'
 
@@ -87,6 +89,7 @@ import HelpdeskTab from '../../../components/configure/HelpdeskTab.vue'
 import RoomMetaTab from '../../../components/configure/RoomMetaTab.vue'
 import CreditSystemTab from '../../../components/configure/CreditSystemTab.vue'
 import VisitorTab from '../../../components/configure/VisitorTab.vue'
+import InvoicingTab from '../../../components/configure/InvoicingTab.vue'
 
 definePageMeta({
     middleware: 'auth'
@@ -114,7 +117,8 @@ const tabs = computed(() => {
         { key: 'helpdesk', label: 'Helpdesk', icon: CustomerServiceOutlined, module: 'helpdesk' as const },
         { key: 'roomMeta', label: 'Room Meta', icon: AppstoreOutlined, module: 'meeting_rooms' as const },
         { key: 'creditSystem', label: 'Credit System', icon: CreditCardOutlined },
-        { key: 'visitor', label: 'Visitor Management', icon: IdcardOutlined, module: 'visitors' as const }
+        { key: 'visitor', label: 'Visitor Management', icon: IdcardOutlined, module: 'visitors' as const },
+        { key: 'invoicing', label: 'Invoicing', icon: FileTextOutlined, module: 'invoices' as const }
     ]
     return allTabs.filter(tab => !tab.module || authStore.hasModule(tab.module))
 })

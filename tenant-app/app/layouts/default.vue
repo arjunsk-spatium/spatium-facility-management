@@ -18,6 +18,7 @@
         <!-- Right Side: Theme Toggle & User Profile -->
         <div class="flex items-center gap-4">
           <ThemeToggle />
+          <NotificationBell />
           <UserProfile />
         </div>
       </a-layout-header>

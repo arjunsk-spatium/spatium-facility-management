@@ -52,12 +52,12 @@ beforeEach(() => {
     mockGetUsersPage.mockResolvedValue({ results: mockUsers, count: mockUsers.length })
 })
 
-const mountManagementPage = async () => {
+const mountManagementPage = async (permissions: string[] = []) => {
     const wrapper = await mountSuspended(UsersManagementPage, {
         global: {
             plugins: [createTestingPinia({
                 createSpy: vi.fn,
-                initialState: { auth: { modules: ['users'] } }
+                initialState: { auth: { modules: ['users'], permissions } }
             })]
         }
     })
@@ -177,6 +177,23 @@ describe('Users Management pagination', () => {
 
         expect(wrapper.find('[data-testid="users-pagination"]').exists()).toBe(false)
         expect(wrapper.text()).toContain('No users found.')
+    })
+})
+
+describe('Manage Access buttons', () => {
+    const buttons = (w: any, text: string) => w.findAll('button').filter((b: any) => b.text() === text).length
+
+    it.each(['users-management:manage_access', 'user_management:manage_access'])('shown on each card with %s', async (permission) => {
+        const wrapper = await mountManagementPage([permission])
+        expect(buttons(wrapper, 'Manage Access')).toBe(2)
+        expect(buttons(wrapper, 'Access')).toBe(2)
+    })
+
+    it('hidden without it; Manage Facilities stays', async () => {
+        const wrapper = await mountManagementPage(['users-management:update', 'users-management:create', 'users-operational:manage_access'])
+        expect(buttons(wrapper, 'Manage Access')).toBe(0)
+        expect(buttons(wrapper, 'Access')).toBe(0)
+        expect(buttons(wrapper, 'Manage Facilities')).toBe(2)
     })
 })
 

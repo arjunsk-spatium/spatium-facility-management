@@ -28,6 +28,10 @@ vi.mock('ant-design-vue', async (importOriginal) => {
     }
 })
 
+vi.mock('../../composables/useIndianStates', () => ({
+    useIndianStates: () => ({ loadStates: async () => [] })
+}))
+
 describe('Company Create Page', () => {
     it('should render create form', async () => {
         const wrapper = await mountSuspended(CompanyCreatePage, {

@@ -52,7 +52,8 @@ vi.mock('@ant-design/icons-vue', () => {
         DashboardOutlined: FakeIcon,
         PictureOutlined: FakeIcon,
         GlobalOutlined: FakeIcon,
-        NotificationOutlined: FakeIcon
+        NotificationOutlined: FakeIcon,
+        FileTextOutlined: FakeIcon
     }
 })
 

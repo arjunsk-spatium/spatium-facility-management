@@ -1,4 +1,5 @@
 import { useModuleRegistry, type Module } from './useModuleRegistry'
+import { invoiceMenuKeys } from './useInvoicePermissions'
 
 export interface User {
     id: string
@@ -166,7 +167,7 @@ export const useUserService = () => {
                         const regModule = tenantModules.find(r => r.key === regKey)
                         if (regModule && regModule.children) {
                             m.submodules.forEach((sm: any) => {
-                                const regChild = regModule.children?.find(c => c.label === sm.name)
+                                const regChild = regModule.children?.find(c => c.label === sm.name || c.apiName === sm.name)
                                 const childKey = regChild ? regChild.key : sm.name.toLowerCase().replace(/\s+/g, '_')
                                 if (regChild) {
                                     userKeys.push(regChild.key)
@@ -221,7 +222,11 @@ export const useUserService = () => {
                         }
                     }
                 })
-                return { modules: userKeys, permissions }
+
+                // Invoices: a link needs View on its submodule.
+                const otherKeys = userKeys.filter(k => k !== 'invoices' && !k.startsWith('invoices-'))
+                const invoiceKeys = invoiceMenuKeys(permissions)
+                return { modules: invoiceKeys.length ? [...otherKeys, 'invoices', ...invoiceKeys] : otherKeys, permissions }
             }
             return { modules: [], permissions: [] }
         } catch (error) {
@@ -435,7 +440,7 @@ export const useUserService = () => {
     const getAllSystemModules = async (): Promise<SystemModule[]> => {
         try {
             const { $api } = useNuxtApp()
-            const response = await $api<any>('/api/portal/modules/list/')
+            const response = await $api<any>('/api/portal/modules/list/', { query: { page: 1, page_size: 100 } })
             if (response?.data?.data?.results) {
                 return response.data.data.results
             }

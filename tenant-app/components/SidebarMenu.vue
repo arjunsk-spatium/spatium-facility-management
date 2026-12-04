@@ -89,7 +89,8 @@ import {
     DashboardOutlined,
     PictureOutlined,
     GlobalOutlined,
-    NotificationOutlined
+    NotificationOutlined,
+    FileTextOutlined
 } from '@ant-design/icons-vue';
 
 const props = defineProps<{
@@ -122,7 +123,8 @@ const iconMap: Record<string, any> = {
     'DashboardOutlined': DashboardOutlined,
     'PictureOutlined': PictureOutlined,
     'GlobalOutlined': GlobalOutlined,
-    'NotificationOutlined': NotificationOutlined
+    'NotificationOutlined': NotificationOutlined,
+    'FileTextOutlined': FileTextOutlined
 };
 
 const getIconComponent = (iconName?: string) => {
@@ -177,7 +179,9 @@ const findActiveModule = (modules: Module[], currentPath: string): { selected: s
     const traverse = (list: Module[], parent: Module | null = null) => {
         for (const module of list) {
             // Check direct match
-            if (module.route && currentPath.startsWith(module.route)) {
+            // A route with a query (/invoices?source_type=rent) is matched with the query
+            const current = module.route?.includes('?') ? route.fullPath ?? currentPath : currentPath;
+            if (module.route && current.startsWith(module.route)) {
                 if (module.route.length > bestMatch.length) {
                     bestMatch = { module, parent, length: module.route.length };
                 }
@@ -277,7 +281,7 @@ onMounted(async () => {
 });
 
 // Update on mount and route change
-watch(() => route.path, updateMenuState, { immediate: true });
+watch(() => route.fullPath ?? route.path, updateMenuState, { immediate: true });
 
 // Recompute active state when modules finish loading
 watch(filteredModules, updateMenuState, { flush: 'post' });

@@ -5,6 +5,10 @@ import { createTestingPinia } from '@pinia/testing'
 import { useCompanyStore } from '../../stores/company'
 import { message } from 'ant-design-vue'
 
+vi.mock('../../composables/useIndianStates', () => ({
+    useIndianStates: () => ({ loadStates: async () => [{ id: 's1', name: 'Karnataka', state_code: '29' }] })
+}))
+
 describe('Company Details Page', () => {
     const mockCompany = {
         id: '1',
@@ -151,5 +155,25 @@ describe('Company Details Page', () => {
         expect(store.generateCompanyQRCode).toHaveBeenCalledWith('1', 'Tech Corp', 'fac-1')
         expect(successSpy).toHaveBeenCalledWith('QR Code generated successfully')
         successSpy.mockRestore()
+    })
+
+    it('shows the billing state name', async () => {
+        const company = { ...mockCompany, contacts: [{ ...mockCompany.contacts[0], billing_state: 's1' }] }
+        const wrapper = await mountSuspended(CompanyDetailsPage, {
+            route: { params: { id: '1' } },
+            global: { plugins: [createTestingPinia({ createSpy: vi.fn, initialState: { company: { currentCompany: company, loading: false } } })] }
+        })
+        await vi.waitFor(() => expect(wrapper.text()).toContain('Karnataka'))
+    })
+
+    it.each([[['invoices-termsheets:view'], true], [['invoices-list:view'], false]])('termsheets card with %s: %s', async (permissions, shown) => {
+        const wrapper = await mountSuspended(CompanyDetailsPage, {
+            route: { params: { id: '1' } },
+            global: {
+                plugins: [createTestingPinia({ createSpy: vi.fn, initialState: { company: { currentCompany: mockCompany, loading: false }, auth: { modules: ['invoices'], permissions } } })],
+                stubs: { CompanyTermsheetsCard: { template: '<div data-testid="termsheets-card" />' } }
+            }
+        })
+        expect(wrapper.find('[data-testid="termsheets-card"]').exists()).toBe(shown)
     })
 })

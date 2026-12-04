@@ -1,3 +1,5 @@
+import type { TenantBankAccount } from "./invoiceTypes";
+
 export interface Tenant {
     id: string;
     name: string;
@@ -10,12 +12,17 @@ export interface Tenant {
     };
 }
 
+export type TenantBankAccountInput = Omit<TenantBankAccount, "id">;
+
 export interface TenantConfig {
     id: string;
     tenant: string;
     credit_system_enabled: boolean;
     visitor_company_required: boolean;
     visitor_email_required: boolean;
+    invoice_prefix: string;
+    invoice_payment_terms_days: number;
+    invoice_approval_required: boolean;
     created_at: string;
     updated_at: string;
 }
@@ -145,6 +152,21 @@ export const useTenantService = () => {
         return response.success === true;
     };
 
+    const BANK_BASE = "/api/portal/tenants/bank-accounts/";
+
+    const createBankAccount = async (body: TenantBankAccountInput): Promise<TenantBankAccount> =>
+        (await $api<any>(BANK_BASE, { method: "POST", body })).data;
+
+    const updateBankAccount = async (
+        id: string,
+        body: Partial<TenantBankAccountInput>,
+    ): Promise<TenantBankAccount> =>
+        (await $api<any>(`${BANK_BASE}${id}/`, { method: "PATCH", body })).data;
+
+    const deleteBankAccount = async (id: string): Promise<void> => {
+        await $api<any>(`${BANK_BASE}${id}/`, { method: "DELETE" });
+    };
+
     return {
         getTenantById,
         getTenantByDomain,
@@ -152,5 +174,8 @@ export const useTenantService = () => {
         updateTenantConfig,
         getTenantConfig,
         updateModuleConfig,
+        createBankAccount,
+        updateBankAccount,
+        deleteBankAccount,
     };
 };

@@ -2,6 +2,8 @@ export interface ModuleChild {
     key: string
     label: string
     route: string
+    /** The backend submodule name, when the menu shows a different label. */
+    apiName?: string
 }
 
 export interface Module {
@@ -63,6 +65,17 @@ const registry: Module[] = [
         ]
     },
     {
+        key: 'invoices',
+        label: 'Invoices',
+        icon: 'FileTextOutlined',
+        children: [
+            { key: 'invoices-list', label: 'All Invoices', route: '/invoices' },
+            { key: 'invoices-recurring', label: 'Recurring Templates', apiName: 'Recurring Invoice', route: '/invoices/recurring' },
+            { key: 'invoices-termsheets', label: 'Termsheet', route: '/invoices/termsheets' },
+            { key: 'invoices-tax-settings', label: 'Tax Settings', route: '/invoices/tax-settings' },
+        ]
+    },
+    {
         key: 'users',
         label: 'User Management',
         icon: 'TeamOutlined',
@@ -105,6 +118,10 @@ const registry: Module[] = [
     { key: 'spoc_bookings', label: 'Bookings', icon: 'CalendarOutlined', route: '/spoc/bookings' },
     { key: 'spoc_config', label: 'Configuration', icon: 'SettingOutlined', route: '/spoc/config' }
 ]
+
+/** The label the app shows for a backend submodule name (e.g. "Recurring Invoice" → "Recurring Templates"). */
+export const submoduleLabel = (name: string): string =>
+    registry.flatMap(m => m.children ?? []).find(c => c.apiName === name)?.label ?? name
 
 export const useModuleRegistry = () => {
     const getAllModules = (): Module[] => {

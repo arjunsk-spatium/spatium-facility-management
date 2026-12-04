@@ -62,7 +62,7 @@
 
                         <!-- Actions (Desktop) -->
                         <div class="hidden sm:flex items-center gap-2">
-                            <a-button type="primary" ghost @click="openModuleModal(user)">
+                            <a-button v-if="canManageAccess" type="primary" ghost @click="openModuleModal(user)">
                                 Manage Access
                             </a-button>
                             <a-button @click="openFacilityModal(user)">
@@ -85,7 +85,7 @@
 
                     <!-- Mobile Actions -->
                     <div class="mt-4 flex flex-wrap gap-2 sm:hidden">
-                        <a-button size="small" type="primary" ghost @click="openModuleModal(user)">
+                        <a-button v-if="canManageAccess" size="small" type="primary" ghost @click="openModuleModal(user)">
                             Access
                         </a-button>
                         <a-button size="small" @click="openFacilityModal(user)">
@@ -173,6 +173,7 @@ import {
     DeleteOutlined
 } from '@ant-design/icons-vue'
 import { useUserService, type User } from '../../../../composables/userService'
+import { useManageAccess } from '../../../../composables/useManageAccess'
 import { useSidebar } from '../../../../composables/useSidebar'
 import UserModuleAssignmentModal from '../../../../components/UserModuleAssignmentModal.vue'
 import UserFacilityAssignmentModal from '../../../../components/UserFacilityAssignmentModal.vue'
@@ -183,6 +184,7 @@ definePageMeta({
 
 const { getUsersPage, createUser, updateUser, deleteUser } = useUserService()
 const { isMobile } = useSidebar()
+const { canManageAccess } = useManageAccess()
 
 // State
 const loading = ref(true)

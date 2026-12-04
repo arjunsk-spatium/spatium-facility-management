@@ -28,6 +28,10 @@ vi.mock('ant-design-vue', async (importOriginal) => {
     }
 })
 
+vi.mock('../../composables/useIndianStates', () => ({
+    useIndianStates: () => ({ loadStates: async () => [] })
+}))
+
 describe('Company Edit Page', () => {
     const mockCompany = {
         id: '1',

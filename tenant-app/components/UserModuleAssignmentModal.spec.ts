@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { message } from 'ant-design-vue'
 import UserModuleAssignmentModal from './UserModuleAssignmentModal.vue'
 
 const mockSystemModules = [
@@ -48,6 +49,13 @@ vi.mock('../composables/userService', () => ({
     })
 }))
 
+let permissions: string[] = []
+let signedInId = 'me'
+const fetchModules = vi.fn().mockResolvedValue(undefined)
+vi.mock('../stores/auth', () => ({
+    useAuthStore: () => ({ user: { id: signedInId }, fetchModules, hasPermission: (p: string) => permissions.includes(p) })
+}))
+
 vi.mock('ant-design-vue', async () => {
     const actual = await vi.importActual('ant-design-vue')
     return {
@@ -68,7 +76,7 @@ const modalStub = {
 
 const checkboxStub = {
     template: '<span class="a-checkbox"><slot /></span>',
-    props: ['checked', 'indeterminate'],
+    props: ['checked', 'indeterminate', 'disabled'],
     emits: ['change']
 }
 
@@ -81,6 +89,9 @@ const stubs = {
 describe('UserModuleAssignmentModal', () => {
     beforeEach(() => {
         vi.clearAllMocks()
+        permissions = ['users-management:manage_access']
+        signedInId = 'me'
+        assignModulesToUser.mockResolvedValue(true)
         getUserAssignedModules.mockResolvedValue({ submodules: ['perm-1'], features: [] })
     })
 
@@ -213,5 +224,86 @@ describe('UserModuleAssignmentModal', () => {
         await createBadge.trigger('click')
         expect(viewBadge.classes()).toContain('cursor-pointer')
         expect(viewBadge.classes()).not.toContain('cursor-not-allowed')
+    })
+
+    const open = async () => {
+        const wrapper = mount(UserModuleAssignmentModal, { props: { user: mockUser, open: true }, global: { stubs } })
+        await new Promise(resolve => setTimeout(resolve, 0))
+        return wrapper
+    }
+    const chip = (w: any, name: string) => w.findAll('span').find((b: any) => b.text() === name)!
+    const save = (w: any) => w.findAll('button').find((b: any) => b.text().includes('Save Changes'))
+
+    it.each([
+        ['the backend message', { statusCode: 403, data: { message: 'You need the Manage Access permission to change permissions.' } },
+            'You need the Manage Access permission to change permissions.'],
+        ['the reason behind a generic message', { statusCode: 403, data: { message: 'You do not have permission to perform this action.',
+            error: { type: 'FORBIDDEN', details: 'You need the Manage Access permission to change permissions.' } } },
+            'You need the Manage Access permission to change permissions.'],
+        ['the message when details are fields', { data: { message: 'Invalid request.', error: { details: { user: ['x'] } } } }, 'Invalid request.'],
+        ['that the last admin must stay', { statusCode: 400, data: { code: 'VALIDATION_ERROR', message: 'At least one active user must keep the Manage Access permission.',
+            error: { type: 'VALIDATION', fields: { non_field_errors: [{ code: 'INVALID', message: 'At least one active user must keep the Manage Access permission.' }] } } } },
+            'At least one active user must keep the Manage Access permission.'],
+        ['the fallback without a message', new Error('network'), 'Failed to update modules']
+    ])('shows %s and keeps the window and choices', async (_name, error, text) => {
+        assignModulesToUser.mockRejectedValueOnce(error)
+        const wrapper = await open()
+        await chip(wrapper, 'Create').trigger('click')
+        await save(wrapper).trigger('click')
+        await new Promise(resolve => setTimeout(resolve, 0))
+
+        expect(message.error).toHaveBeenCalledWith(text)
+        expect(wrapper.emitted('update:open')).toBeFalsy()
+        expect(wrapper.emitted('saved')).toBeFalsy()
+        expect(chip(wrapper, 'Create').classes()).toContain('bg-green-100')
+        expect(save(wrapper)).toBeDefined()
+    })
+
+    it.each(['users-management:manage_access', 'user_management:manage_access'])('shows Save with %s', async (permission) => {
+        permissions = [permission]
+        const wrapper = await open()
+        await chip(wrapper, 'Create').trigger('click')
+        expect(save(wrapper)).toBeDefined()
+    })
+
+    it.each([[[]], [['users-management:update', 'users-management:create', 'user_management:update', 'user_management:create', 'users-operational:manage_access']]])('is read-only with %j', async (granted: string[]) => {
+        permissions = granted
+        getUserAssignedModules.mockResolvedValueOnce({ submodules: [], features: [] })
+        const wrapper = await open()
+        for (const name of ['View', 'Create', 'Export']) {
+            await chip(wrapper, name).trigger('click')
+            expect(chip(wrapper, name).classes()).toContain('cursor-not-allowed')
+            expect(chip(wrapper, name).classes()).toContain('bg-gray-100')
+        }
+        const boxes = wrapper.findAllComponents('.a-checkbox') as any[]
+        expect(boxes).toHaveLength(2)
+        for (const box of boxes) {
+            expect(box.props('disabled')).toBe(true)
+            box.vm.$emit('change')
+        }
+        await wrapper.vm.$nextTick()
+        expect(chip(wrapper, 'Create').classes()).toContain('bg-gray-100')
+        expect(save(wrapper)).toBeUndefined()
+    })
+
+    it.each([['own access', 'user-1', 1], ["someone else's access", 'me', 0]])('saving %s refreshes permissions only when it is yours', async (_n, id, calls) => {
+        signedInId = id as string
+        const wrapper = await open()
+        await chip(wrapper, 'Create').trigger('click')
+        await save(wrapper).trigger('click')
+        await new Promise(resolve => setTimeout(resolve, 0))
+
+        expect(wrapper.emitted('saved')).toBeTruthy()
+        expect(fetchModules).toHaveBeenCalledTimes(calls as number)
+    })
+
+    it('a refused save of your own access does not refresh permissions', async () => {
+        signedInId = 'user-1'
+        assignModulesToUser.mockRejectedValueOnce(new Error('no'))
+        const wrapper = await open()
+        await chip(wrapper, 'Create').trigger('click')
+        await save(wrapper).trigger('click')
+        await new Promise(resolve => setTimeout(resolve, 0))
+        expect(fetchModules).not.toHaveBeenCalled()
     })
 })

@@ -15,11 +15,12 @@
             <a-spin size="large" />
         </div>
 
-        <div v-else-if="currentCompany" class="flex justify-center">
+        <div v-else-if="currentCompany" class="flex flex-col items-center gap-6">
             <a-card class="w-full sm:max-w-4xl" :bodyStyle="{ padding: '16px 24px' }">
                 <CompanyForm :initial-values="formInitialValues" submit-text="Save Changes" :loading="loading"
                     @submit="handleUpdate" @cancel="handleCancel" />
             </a-card>
+            <CompanyDocumentsCard :company-id="currentCompany.id" class="w-full sm:max-w-4xl" />
         </div>
     </div>
 </template>
@@ -30,6 +31,8 @@ import { useRouter, useRoute } from 'vue-router'
 import { useCompanyStore } from '../../../../stores/company'
 import { message } from 'ant-design-vue'
 import { ArrowLeftOutlined } from '@ant-design/icons-vue'
+import type { CompanyContact } from '../../../../composables/companyService'
+import CompanyDocumentsCard from '../../../../components/companies/CompanyDocumentsCard.vue'
 import CompanyForm from '../../../../components/companies/CompanyForm.vue'
 
 interface FormInitialValues {
@@ -42,6 +45,9 @@ interface FormInitialValues {
     address: string
     phone: string
     gstin: string
+    contactId?: string
+    billingState: string | null
+    isBillingContact: boolean
 }
 
 const router = useRouter()
@@ -64,10 +70,12 @@ const formInitialValues = computed<FormInitialValues>(() => {
             email: '',
             address: '',
             phone: '',
-            gstin: ''
+            gstin: '',
+            billingState: null,
+            isBillingContact: true
         }
     }
-    const contact = (Array.isArray(company.contacts) ? company.contacts[0] : null) || {}
+    const contact: Partial<CompanyContact> = (Array.isArray(company.contacts) ? company.contacts[0] : null) || {}
     return {
         name: company.name,
         status: company.status,
@@ -77,7 +85,11 @@ const formInitialValues = computed<FormInitialValues>(() => {
         email: contact.email || '',
         address: contact.address || '',
         phone: contact.phone || '',
-        gstin: contact.gstin || ''
+        gstin: contact.gstin || '',
+        contactId: contact.id,
+        billingState: contact.billing_state ?? null,
+        // A company's only contact is its billing contact unless another one exists
+        isBillingContact: company.contacts.length > 1 ? !!contact.is_billing_contact : true
     }
 })
 
@@ -99,8 +111,8 @@ const handleUpdate = async (formData: any) => {
         await store.fetchCompany(id)
         message.success('Company updated successfully')
         await router.push(`/companies/${id}`)
-    } catch (e) {
-        message.error('Failed to update company')
+    } catch (e: any) {
+        message.error(e?.data?.message || 'Failed to update company')
     }
 }
 </script>

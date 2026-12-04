@@ -3,8 +3,34 @@ export interface CompanyContact {
     contact_name: string;
     email: string;
     address: string;
+    ship_to_address?: string;
     gstin?: string;
     phone: string;
+    billing_state?: string | null;
+    is_billing_contact?: boolean;
+}
+
+/** Company-level (KYC) document types. Agreement documents are uploaded on the termsheet. */
+export type KycDocumentType = "aadhar" | "pan" | "incorporation_certificate" | "gst_certificate" | "gstr_filing" | "udyam_certificate";
+export const KYC_DOCUMENT_TYPES: { value: KycDocumentType; label: string }[] = [
+    { value: "aadhar", label: "Aadhar" },
+    { value: "pan", label: "PAN" },
+    { value: "incorporation_certificate", label: "Company Incorporation Certificate" },
+    { value: "gst_certificate", label: "GST Certificate" },
+    { value: "gstr_filing", label: "GSTR Filing" },
+    { value: "udyam_certificate", label: "Udyam Registration Certificate" },
+];
+
+export interface CompanyDocument {
+    id: string;
+    company: string;
+    termsheet: string | null;
+    document_type: string;
+    document_type_display: string;
+    file: string;
+    original_filename: string;
+    file_size: number;
+    created_at: string;
 }
 
 export interface Company {
@@ -128,13 +154,7 @@ export interface CreateCompanyPayload {
     status: "active" | "inactive";
     email_domain?: string;
     logo?: File;
-    contacts: {
-        contact_name: string;
-        email: string;
-        address: string;
-        gstin?: string;
-        phone: string;
-    }[];
+    contacts: CompanyContact[];
 }
 
 export const useCompanyService = () => {
@@ -327,6 +347,29 @@ export const useCompanyService = () => {
         });
     };
 
+    /** The company's documents that are not linked to a termsheet. */
+    const getCompanyDocuments = async (companyId: string): Promise<CompanyDocument[]> => {
+        const response = await $api<any>(buildUrl("/api/portal/companies/documents/"), {
+            query: { company: companyId, ordering: "-created_at", page: 1, page_size: 100 },
+        });
+        const rows: CompanyDocument[] = Array.isArray(response?.data?.results) ? response.data.results
+            : Array.isArray(response?.data) ? response.data : [];
+        return rows.filter((d) => !d.termsheet);
+    };
+
+    const uploadCompanyDocument = async (companyId: string, type: KycDocumentType, file: File): Promise<CompanyDocument> => {
+        const body = new FormData();
+        body.append("company", companyId);
+        body.append("document_type", type);
+        body.append("file", file);
+        const response = await $api<any>(buildUrl("/api/portal/companies/documents/"), { method: "POST", body });
+        return response?.data;
+    };
+
+    const deleteCompanyDocument = async (id: string): Promise<void> => {
+        await $api(buildUrl(`/api/portal/companies/documents/${id}/`), { method: "DELETE" });
+    };
+
     const deleteCompany = async (id: string): Promise<void> => {
         const url = buildUrl(`/api/portal/companies/${id}/`);
         await $api(url, {
@@ -376,5 +419,8 @@ export const useCompanyService = () => {
         createCompanyFacilityMapping,
         deleteCompanyFacilityMapping,
         generateCompanyQRCode,
+        getCompanyDocuments,
+        uploadCompanyDocument,
+        deleteCompanyDocument,
     };
 };
