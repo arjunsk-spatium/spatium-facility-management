@@ -39,6 +39,7 @@ vi.mock('@ant-design/icons-vue', () => {
     const FakeIcon = { template: '<span />' }
     return {
         BankOutlined: FakeIcon,
+        KeyOutlined: FakeIcon,
         SettingOutlined: FakeIcon,
         BarChartOutlined: FakeIcon,
         UsergroupAddOutlined: FakeIcon,

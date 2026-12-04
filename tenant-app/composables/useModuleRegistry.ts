@@ -30,7 +30,8 @@ const registry: Module[] = [
         icon: 'BankOutlined',
         children: [
             { key: 'companies-insights', label: 'Insights', route: '/companies/insights' },
-            { key: 'companies-list', label: 'All Companies', route: '/companies' }
+            { key: 'companies-list', label: 'All Companies', route: '/companies' },
+            { key: 'companies-door-access', label: 'Door Access', route: '/companies/doors' }
         ]
     },
     {
@@ -102,6 +103,7 @@ const registry: Module[] = [
         ]
     },
     { key: 'spoc_employees', label: 'Employees', icon: 'TeamOutlined', route: '/spoc/employees' },
+    { key: 'spoc_doors', label: 'Doors', icon: 'KeyOutlined', route: '/spoc/doors' },
     { key: 'spoc_bookings', label: 'Bookings', icon: 'CalendarOutlined', route: '/spoc/bookings' },
     { key: 'spoc_config', label: 'Configuration', icon: 'SettingOutlined', route: '/spoc/config' }
 ]

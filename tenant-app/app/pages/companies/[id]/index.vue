@@ -123,6 +123,9 @@
                             </div>
                         </a-card>
 
+                        <!-- Door system (Spintly) -->
+                        <DoorSystemCard v-if="canViewDoors" :company-id="company.id" :company-name="company.name" />
+
                         <!-- Employee List -->
                         <a-card :loading="employeesLoading">
                             <template #title>
@@ -550,6 +553,8 @@ import {
 } from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
 import ResponsiveDataView from '../../../../components/ResponsiveDataView.vue'
+import DoorSystemCard from '../../../../components/companies/DoorSystemCard.vue'
+import { useAuthStore } from '../../../../stores/auth'
 
 const route = useRoute()
 const { $api } = useNuxtApp()
@@ -559,6 +564,7 @@ const facilityService = useFacilityService()
 const company = computed(() => store.currentCompany)
 const loading = computed(() => store.loading)
 const companyFacilities = computed(() => store.currentCompanyFacilities)
+const canViewDoors = computed(() => useAuthStore().hasPermission('companies-door-access:view'))
 
 // --- Credit System ---
 const creditSystemEnabled = ref(false)

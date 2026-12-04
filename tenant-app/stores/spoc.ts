@@ -42,6 +42,8 @@ export interface SpocEmployee {
     avatar?: string
     createdAt?: string
     buildingPassEnabled?: boolean
+    /** Has the Hub app (needed for door access). Undefined when the API doesn't say. */
+    hasHubApp?: boolean
     gender?: 'male' | 'female' | 'other' | 'prefer_not_to_say' | string | null
     date_of_joining?: string | null
     date_of_birth?: string | null
@@ -389,6 +391,9 @@ export const useSpocStore = defineStore('spoc', {
                         designation: u.designation || '',
                         status: u.status || 'active',
                         buildingPassEnabled: u.building_pass_enabled || false,
+                        hasHubApp: Array.isArray(u.apps)
+                            ? u.apps.some((app: string) => app.toLowerCase().replace(/\s/g, '_') === 'hub')
+                            : undefined,
                         role: u.apps && u.apps.some((app: string) => app.toLowerCase().replace(/\s/g, '_') === 'client_portal')
                             ? 'SPOC'
                             : 'Employee',

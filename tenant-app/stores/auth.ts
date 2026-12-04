@@ -227,6 +227,7 @@ export const useAuthStore = defineStore("auth", {
                     'spoc-visitors-list',
                     'spoc-visitors-invite',
                     'spoc_employees',
+                    'spoc_doors',
                     'spoc_bookings',
                     'spoc_config'
                 ];

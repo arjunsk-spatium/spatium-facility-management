@@ -140,6 +140,7 @@ describe("Auth Store", () => {
             expect(store.modules).toContain("spoc_dashboard");
             expect(store.modules).toContain("spoc_visitors");
             expect(store.modules).toContain("spoc_employees");
+            expect(store.modules).toContain("spoc_doors");
             expect(store.modules).toContain("spoc-visitors-insights");
             expect(store.modules).toContain("spoc-visitors-list");
             expect(store.modules).toContain("spoc-visitors-invite");

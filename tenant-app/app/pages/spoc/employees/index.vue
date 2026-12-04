@@ -86,6 +86,12 @@
 
                 <template v-if="column.key === 'actions'">
                     <div class="flex items-center gap-1">
+                        <a-tooltip title="Door access">
+                            <a-button type="text" size="small" aria-label="Door access" data-testid="door-access"
+                                @click="openDoors(record)">
+                                <KeyOutlined />
+                            </a-button>
+                        </a-tooltip>
                         <a-button type="text" size="small" @click="handleEdit(record)">
                             <EditOutlined />
                         </a-button>
@@ -117,6 +123,13 @@
                         <a-tag :color="record.role === 'SPOC' ? 'purple' : 'blue'">
                             {{ record.role }}
                         </a-tag>
+                    </div>
+
+                    <div class="flex justify-end mb-2">
+                        <a-button size="small" @click="openDoors(record)">
+                            <template #icon><KeyOutlined /></template>
+                            Door access
+                        </a-button>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2 text-sm pt-3 border-t border-gray-100 dark:border-gray-800">
@@ -153,6 +166,9 @@
                 </a-card>
             </template>
         </ResponsiveDataView>
+
+        <!-- Door access for one employee -->
+        <EmployeeDoorsModal v-model:open="showDoorsModal" :employee="doorsEmployee" @gone="refreshEmployees" />
 
         <!-- Add/Edit Employee Modal -->
         <a-modal v-model:open="showAddModal" :title="editingEmployee ? 'Edit Employee' : 'Add Employee'" centered
@@ -454,8 +470,10 @@ import { storeToRefs } from 'pinia'
 import { message } from 'ant-design-vue'
 import type { UploadFile } from 'ant-design-vue'
 import dayjs from 'dayjs'
-import { PlusOutlined, DeleteOutlined, EditOutlined, UploadOutlined, DownloadOutlined, InboxOutlined, CheckCircleOutlined, WarningOutlined, HistoryOutlined, ReloadOutlined } from '@ant-design/icons-vue'
+import { PlusOutlined, DeleteOutlined, EditOutlined, UploadOutlined, DownloadOutlined, InboxOutlined, CheckCircleOutlined, WarningOutlined, HistoryOutlined, ReloadOutlined, KeyOutlined } from '@ant-design/icons-vue'
 import ResponsiveDataView from '../../../../components/ResponsiveDataView.vue'
+import EmployeeDoorsModal from '../../../../components/spoc/EmployeeDoorsModal.vue'
+import type { SpocEmployee } from '../../../../stores/spoc'
 import { useDepartmentService, type Department } from '../../../../composables/departmentService'
 
 definePageMeta({
@@ -516,6 +534,14 @@ const errorColumns = [
     { title: 'Error', key: 'error', dataIndex: 'error' }
 ]
 const editingEmployee = ref<any>(null)
+
+// Door access (Spintly)
+const showDoorsModal = ref(false)
+const doorsEmployee = ref<SpocEmployee | null>(null)
+const openDoors = (employee: SpocEmployee) => {
+    doorsEmployee.value = employee
+    showDoorsModal.value = true
+}
 const departments = ref<Department[]>([])
 
 const newEmployee = reactive({
@@ -597,7 +623,7 @@ const columns = [
     { title: 'Role', key: 'role' },
     { title: 'Status', key: 'status' },
     { title: 'Building Pass', key: 'building_pass', width: 120 },
-    { title: '', key: 'actions', width: 50 }
+    { title: '', key: 'actions', width: 110 }
 ]
 
 const searchDebounce = ref<ReturnType<typeof setTimeout> | null>(null)

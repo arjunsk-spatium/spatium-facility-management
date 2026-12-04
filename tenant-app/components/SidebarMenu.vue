@@ -89,7 +89,8 @@ import {
     DashboardOutlined,
     PictureOutlined,
     GlobalOutlined,
-    NotificationOutlined
+    NotificationOutlined,
+    KeyOutlined
 } from '@ant-design/icons-vue';
 
 const props = defineProps<{
@@ -122,7 +123,8 @@ const iconMap: Record<string, any> = {
     'DashboardOutlined': DashboardOutlined,
     'PictureOutlined': PictureOutlined,
     'GlobalOutlined': GlobalOutlined,
-    'NotificationOutlined': NotificationOutlined
+    'NotificationOutlined': NotificationOutlined,
+    'KeyOutlined': KeyOutlined
 };
 
 const getIconComponent = (iconName?: string) => {

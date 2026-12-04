@@ -6,6 +6,8 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
     // Modules map path to module key
     // Note: /configure is not listed here because it's accessible to all authenticated users
     const moduleMap: Record<string, string> = {
+        // More specific paths first: the guard takes the first prefix that matches
+        '/companies/doors': 'companies-door-access',
         '/companies': 'companies',
         '/visitors': 'visitors',
         '/helpdesk/roles': 'helpdesk-roles',
@@ -23,6 +25,7 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
         '/spoc/visitors': 'spoc_visitors',
         '/spoc/employees': 'spoc_employees',
         '/spoc/config': 'spoc_config',
+        '/spoc/doors': 'spoc_doors',
         '/spoc': 'spoc_dashboard'
     };
 
